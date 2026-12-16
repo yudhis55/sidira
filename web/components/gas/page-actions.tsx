@@ -8,7 +8,6 @@ import {
   DownloadSimple,
   FileText,
   FloppyDisk,
-  Printer,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +15,6 @@ export interface PageActionsProps {
   onOpenLaporan: () => void;
   onOpenRiwayat: () => void;
   onOpenRekap?: () => void;
-  onPrint?: () => void;
   onExportUsulan?: () => void;
   onExportCsv?: () => void;
   onSimpan?: () => void;
@@ -59,7 +57,6 @@ export function PageActions({
   onOpenLaporan,
   onOpenRiwayat,
   onOpenRekap,
-  onPrint,
   onExportUsulan,
   onExportCsv,
   onSimpan,
@@ -90,12 +87,6 @@ export function PageActions({
       {onOpenRekap && (
         <SecondaryButton onClick={onOpenRekap} icon={<ChartBar size={15} />}>
           Rekap Kondisi Sarana &amp; Alkes
-        </SecondaryButton>
-      )}
-
-      {onPrint && (
-        <SecondaryButton onClick={onPrint} icon={<Printer size={15} />}>
-          Cetak
         </SecondaryButton>
       )}
 

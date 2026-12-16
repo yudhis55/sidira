@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-
 /**
- * Auto-triggers window.print() on mount and renders a small manual
- * "Cetak" button for accessibility. Placed inside the print page.
+ * Tombol cetak manual untuk halaman print (SBBK & Pakta).
+ *
+ * Sengaja TIDAK memicu window.print() otomatis saat mount: dialog cetak yang
+ * muncul sendiri memblokir halaman dan tidak memberi kesempatan meninjau
+ * dokumen lebih dulu.
  */
 export function PrintTrigger() {
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (typeof window !== "undefined") {
-        window.print();
-      }
-    }, 400);
-    return () => clearTimeout(t);
-  }, []);
-
   return (
     <div className="print:hidden flex justify-center pb-4">
       <button

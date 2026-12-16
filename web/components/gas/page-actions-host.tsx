@@ -164,7 +164,6 @@ export function PageActionsHost({
         onOpenLaporan={() => setOpenLaporan(true)}
         onOpenRiwayat={() => setOpenRiwayat(true)}
         onOpenRekap={() => setOpenRekap(true)}
-        onPrint={() => window.print()}
         onExportUsulan={handleExportUsulan}
         onExportCsv={handleExportCsv}
         onSimpan={() => toast.success("✓ Data berhasil disimpan!")}

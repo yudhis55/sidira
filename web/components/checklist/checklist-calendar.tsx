@@ -442,7 +442,8 @@ export function ChecklistCalendar({
       "Petugas",
       "No. Laporan",
     ];
-    const esc = (v: string) => `"${v.replace(/"/g, "'")}"`;
+    // Escape standar CSV (RFC 4180): kutip digandakan, bukan diganti.
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     let csv = headers.join(",") + "\n";
 
     for (const cat of CAT_ORDER) {
