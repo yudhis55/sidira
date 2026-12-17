@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { getRoomById, getRooms } from "@/lib/auth/rooms";
 import { getItems } from "@/lib/auth/items";
 import { getUsulanByRoomWithRoomInfo } from "@/lib/auth/usulan";
+import { getRoomBhp } from "@/lib/auth/marketplace";
 import { getLaporanSummary, getLaporanPerRoom } from "@/lib/auth/laporan";
 import { getRiwayatList } from "@/lib/auth/riwayat";
 import type { ItemCategory, RiwayatPindah } from "@/types/database";
 import { RoomDetailInteractive } from "@/components/inventaris/room-detail-interactive";
 import { AddedRoomDetail } from "@/components/inventaris/added-room-detail";
 import { RoomUsulanSection } from "@/components/inventaris/room-usulan-section";
+import { RoomBhpSection } from "@/components/inventaris/room-bhp-section";
 import { PageActionsHost } from "@/components/gas/page-actions-host";
 
 interface RoomDetailPageProps {
@@ -114,8 +116,8 @@ export default async function RoomDetailPage({
     );
   }
 
-  // Paralel: 5 roundtrip jadi 1 gelombang.
-  const [rooms, items, usulanRes, riwayat, laporan] = await Promise.all([
+  // Paralel: 6 roundtrip jadi 1 gelombang.
+  const [rooms, items, usulanRes, riwayat, laporan, roomBhp] = await Promise.all([
     getRooms().catch(() => [room]),
     getItems(id).catch(() => []),
     getUsulanByRoomWithRoomInfo(id).then(
@@ -127,6 +129,7 @@ export default async function RoomDetailPage({
     ),
     loadRiwayat(),
     loadLaporan(),
+    getRoomBhp(id).catch(() => []),
   ]);
   const usulanList = usulanRes.list;
   const usulanError = usulanRes.error;
@@ -146,6 +149,8 @@ export default async function RoomDetailPage({
           Gagal memuat data usulan. Silakan muat ulang halaman.
         </p>
       )}
+
+      <RoomBhpSection rows={roomBhp} />
 
       {riwayat.error && (
         <p role="alert" className="text-center py-4 text-[12.5px] text-ink3">

@@ -118,8 +118,28 @@ export interface LogStatusPengajuan {
   created_at: string;
 }
 
-/** Hasil `riwayat_pengajuan_publik()` — TANPA identitas pemohon. */
-export interface RiwayatPengajuanPublik {
+// ── BHP per ruangan ──────────────────────────────────────────────────
+
+/**
+ * Stok BHP per ruangan. `jumlah` bertambah otomatis saat pengajuan
+ * diserahkan; `terpakai` diubah manual; `sisa` = jumlah - terpakai.
+ */
+export interface RoomBhp {
+  id: number;
+  room_id: string;
+  barang_id: number;
+  jumlah: number;
+  terpakai: number;
+  terpakai_diubah_at: string | null;
+  created_at?: string;
+  updated_at?: string;
+  /** Diisi server action dari tabel barang. */
+  nama?: string;
+  satuan?: string;
+  kode?: string;
+}
+
+/** Hasil `riwayat_pengajuan_publik()` — TANPA identitas pemohon. */export interface RiwayatPengajuanPublik {
   nomor: string;
   room_name: string | null;
   room_icon: string | null;

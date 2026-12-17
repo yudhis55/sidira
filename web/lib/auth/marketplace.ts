@@ -13,6 +13,7 @@ import type {
   PengajuanItem,
   PengajuanStatus,
   RiwayatPengajuanPublik,
+  RoomBhp,
   WhitelistPemohon,
 } from "@/lib/marketplace-types";
 
@@ -222,6 +223,79 @@ export async function getRiwayatPengajuanPublik(
 
   if (error) throw error;
   return (data ?? []) as RiwayatPengajuanPublik[];
+}
+
+// ── BHP per ruangan ──────────────────────────────────────────────────
+
+/** Daftar stok BHP milik satu ruangan, dilengkapi nama/satuan/kode barang. */
+export async function getRoomBhp(roomId: string): Promise<RoomBhp[]> {
+  const supabase = await createClient();
+
+  const [{ data, error }, { data: barang }] = await Promise.all([
+    supabase
+      .from("room_bhp")
+      .select("*")
+      .eq("room_id", roomId)
+      .order("id", { ascending: true }),
+    supabase.from("barang").select("id, nama, satuan, kode"),
+  ]);
+
+  if (error) throw error;
+
+  const map = new Map(
+    (
+      (barang ?? []) as Array<{
+        id: number;
+        nama: string;
+        satuan: string;
+        kode: string;
+      }>
+    ).map((b) => [b.id, b])
+  );
+
+  return ((data ?? []) as RoomBhp[]).map((row) => {
+    const b = map.get(row.barang_id);
+    return {
+      ...row,
+      nama: b?.nama ?? "(barang dihapus)",
+      satuan: b?.satuan ?? "",
+      kode: b?.kode ?? "",
+    };
+  });
+}
+
+/** Ubah nilai `terpakai` (manual) dan catat waktunya. */
+export async function updateBhpTerpakai(id: number, terpakai: number) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("room_bhp")
+    .select("room_id, jumlah")
+    .eq("id", id)
+    .single();
+
+  if (error) return { error: error.message };
+
+  const row = data as { room_id: string; jumlah: number };
+  const n = Math.trunc(Number(terpakai));
+
+  if (!Number.isFinite(n) || n < 0) {
+    return { error: "Nilai terpakai tidak valid" };
+  }
+  if (n > row.jumlah) {
+    return { error: `Terpakai tidak boleh melebihi jumlah (${row.jumlah})` };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updateError } = await supabase
+    .from("room_bhp")
+    .update({ terpakai: n, terpakai_diubah_at: now, updated_at: now })
+    .eq("id", id);
+
+  if (updateError) return { error: updateError.message };
+
+  revalidatePath(`/inventaris/${row.room_id}`);
+  return { success: true as const };
 }
 
 // ── Pengajuan (baca untuk area admin) ────────────────────────────────
