@@ -55,6 +55,7 @@ export async function proxy(request: NextRequest) {
   const isPublic =
     pathname === "/r" ||
     pathname.startsWith("/r/") ||
+    pathname.startsWith("/b/") ||
     publicPrefixes.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
     );

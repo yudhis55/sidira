@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -13,6 +14,7 @@ import {
   Check,
   PencilSimple,
   Plus,
+  QrCode,
   Trash,
   User,
   Warning,
@@ -890,6 +892,18 @@ export function RoomDetailInteractive({
           Pindah Item
         </button>
         {isDbRoom && <RoomQrDialog roomId={room.id} roomName={room.name} />}
+        {isDbRoom && (
+          <Link
+            href={`/qr-barang?room=${room.id}`}
+            target="_blank"
+            rel="noreferrer"
+            title="Cetak label QR barang di ruangan ini"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-sm border border-border bg-surface px-3.5 text-[13px] font-semibold text-foreground transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
+          >
+            <QrCode size={15} aria-hidden className="text-text-3" />
+            QR Barang
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => setDeleteOpen(true)}

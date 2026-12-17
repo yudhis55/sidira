@@ -198,6 +198,13 @@ export function InventarisOverview({
           Cetak Semua QR
         </Link>
         <Link
+          href="/qr-barang"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-sm border border-border bg-surface px-4 text-[13px] font-semibold text-foreground transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
+        >
+          <QrCode size={15} aria-hidden className="text-text-3" />
+          QR Barang
+        </Link>
+        <Link
           href="/inventaris/new"
           className="inline-flex h-9 items-center justify-center gap-2 rounded-sm bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
         >
