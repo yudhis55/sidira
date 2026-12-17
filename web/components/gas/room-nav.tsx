@@ -11,9 +11,11 @@ import {
   Package,
   Plus,
   Scroll,
+  SealCheck,
   SquaresFour,
   UserList,
   UsersThree,
+  Wrench,
   X,
 } from "@phosphor-icons/react";
 import { AddRoomModal } from "@/components/inventaris/add-room-modal";
@@ -91,6 +93,7 @@ export function RoomNav({
   const sectionOfPath = (p: string): string | null => {
     if (p.startsWith("/inventaris/")) return "ruangan";
     if (p.startsWith("/utilitas/")) return "utilitas";
+    if (p.startsWith("/maintenance") || p.startsWith("/kalibrasi")) return "perawatan";
     if (p.startsWith("/sbbk")) return "sbbk";
     if (p.startsWith("/rekap")) return "rekap";
     if (p.startsWith("/pakta")) return "pakta";
@@ -296,6 +299,17 @@ export function RoomNav({
               {makeTab("/utilitas", navIcon(<GearSix size={18} />), "Semua Utilitas")}
               {utilitas.map((u) => makeTab(`/utilitas/${u.util_id}`, roomIcon(u.icon), u.label))}
               {addButton("Utilitas", () => setAddUtilOpen(true))}
+            </div>
+          )}
+
+          <div className="my-2 h-px bg-border" />
+
+          {/* ═══ Perawatan (Maintenance & Kalibrasi) ═══ */}
+          {renderSectionHeader("perawatan", "Perawatan")}
+          {!isCollapsed("perawatan") && (
+            <div className="flex flex-col gap-0.5">
+              {makeTab("/maintenance", navIcon(<Wrench size={18} />), "Maintenance")}
+              {makeTab("/kalibrasi", navIcon(<SealCheck size={18} />), "Kalibrasi")}
             </div>
           )}
 

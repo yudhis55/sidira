@@ -26,6 +26,9 @@ import type { UsulanMenungguRow } from "@/components/dashboard/usulan-menunggu";
 import { CeklistHariIni } from "@/components/dashboard/ceklist-hari-ini";
 import { AktivitasTerakhir } from "@/components/dashboard/aktivitas-terakhir";
 import type { AktivitasRow } from "@/components/dashboard/aktivitas-terakhir";
+import { JatuhTempoPerawatan } from "@/components/dashboard/jatuh-tempo-perawatan";
+import { getPerawatanSummary } from "@/lib/auth/perawatan";
+import type { PerawatanSummary } from "@/lib/perawatan-types";
 
 type RiwayatRow = Awaited<ReturnType<typeof getRiwayatList>>[number];
 
@@ -81,7 +84,7 @@ export default async function DashboardPage() {
   const laporanFilter = { bulan: now.getMonth() + 1, tahun: now.getFullYear() };
   // Hitungan ASLI Supabase — gagal → daftar kosong, dashboard tetap tampil.
   // Paralel: 2 query inventaris + usulan + riwayat + 2 laporan + sbbk + ceklist hari ini.
-  const [rooms, items, usulan, riwayatRes, laporanSummary, laporanRooms, sbbkList, checklistRoomsToday] =
+  const [rooms, items, usulan, riwayatRes, laporanSummary, laporanRooms, sbbkList, checklistRoomsToday, perawatanSummary] =
     await Promise.all([
       getRooms().catch(
         () => [] as Awaited<ReturnType<typeof getRooms>>
@@ -119,6 +122,15 @@ export default async function DashboardPage() {
         () => [] as Awaited<ReturnType<typeof getSbbkList>>
       ),
       getChecklistRoomsToday(todayKey).catch(() => [] as string[]),
+      getPerawatanSummary().catch(
+        (): PerawatanSummary => ({
+          maintenanceTerlambat: 0,
+          maintenanceSegera: 0,
+          kalibrasiTerlambat: 0,
+          kalibrasiSegera: 0,
+          mendatang: [],
+        })
+      ),
     ]);
   const riwayatItems = riwayatRes.items;
   const riwayatError = riwayatRes.error;
@@ -405,6 +417,7 @@ export default async function DashboardPage() {
           total={roomsWithItems.size}
           todayLabel={todayLabel}
         />
+        <JatuhTempoPerawatan summary={perawatanSummary} />
         <div className="md:col-span-2">
           <AktivitasTerakhir rows={aktivitasRows} />
         </div>

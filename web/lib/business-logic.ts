@@ -3,6 +3,8 @@
  * Fungsi-fungsi murni yang bisa di-test tanpa dependency ke database
  */
 
+import type { IntervalUnit } from "../types/database";
+
 /**
  * Generate nomor SBBK otomatis berdasarkan tanggal
  * Format: SBBK/YYYY/MM/NNNN
@@ -228,4 +230,105 @@ export function todayString(): string {
  */
 export function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  Perawatan: jadwal maintenance & kalibrasi (fungsi murni)
+// ═══════════════════════════════════════════════════════════════════════
+
+export type PerawatanStatus = "terlambat" | "segera" | "aman";
+
+const SATUAN_HARI: Record<IntervalUnit, number> = {
+  hari: 1,
+  minggu: 7,
+  bulan: 0,
+  tahun: 0,
+};
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function parseIntTanggal(iso: string): { y: number; m: number; d: number } {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) throw new Error(`Tanggal tidak valid: ${iso}`);
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (m < 1 || m > 12 || d < 1 || d > 31) {
+    throw new Error(`Tanggal tidak valid: ${iso}`);
+  }
+  return { y, m, d };
+}
+
+/**
+ * Tanggal `tanggal` (YYYY-MM-DD) ditambah `n` satuan interval.
+ * Bulan/tahun memakai tanggal yang sama dan jatuh ke akhir bulan bila
+ * tanggal tersebut tidak ada (31 Jan + 1 bulan → 28/29 Feb).
+ */
+export function hitungJatuhTempo(
+  tanggal: string,
+  n: number,
+  unit: IntervalUnit
+): string {
+  if (!Number.isInteger(n) || n < 1) {
+    throw new Error("Interval harus bilangan bulat minimal 1");
+  }
+  const { y, m, d } = parseIntTanggal(tanggal);
+
+  if (unit === "hari" || unit === "minggu") {
+    const base = new Date(Date.UTC(y, m - 1, d));
+    const hasil = new Date(
+      base.getTime() + n * SATUAN_HARI[unit] * 86400000
+    );
+    return `${hasil.getUTCFullYear()}-${pad2(hasil.getUTCMonth() + 1)}-${pad2(
+      hasil.getUTCDate()
+    )}`;
+  }
+
+  if (unit === "bulan") {
+    const totalBulan = m - 1 + n;
+    const tahun = y + Math.floor(totalBulan / 12);
+    const bulan0 = ((totalBulan % 12) + 12) % 12;
+    const hari = Math.min(d, daysInMonth(tahun, bulan0));
+    return `${tahun}-${pad2(bulan0 + 1)}-${pad2(hari)}`;
+  }
+
+  if (unit === "tahun") {
+    const tahun = y + n;
+    const hari = Math.min(d, daysInMonth(tahun, m - 1));
+    return `${tahun}-${pad2(m)}-${pad2(hari)}`;
+  }
+
+  throw new Error(`Satuan interval tidak dikenal: ${unit}`);
+}
+
+/** Label interval ringkas, mis. "3 bulan". */
+export function formatInterval(n: number, unit: IntervalUnit): string {
+  return `${n} ${unit}`;
+}
+
+/** Selisih hari dari `acuan` ke `tanggal` (negatif = sudah lewat). */
+export function hariMenuju(tanggal: string, acuan: string): number {
+  const a = parseIntTanggal(tanggal);
+  const b = parseIntTanggal(acuan);
+  const ms =
+    Date.UTC(a.y, a.m - 1, a.d) - Date.UTC(b.y, b.m - 1, b.d);
+  return Math.round(ms / 86400000);
+}
+
+/**
+ * Status jadwal relatif terhadap hari ini.
+ * `ambangHari` = berapa hari sebelum jatuh tempo mulai dianggap "segera"
+ * (maintenance 7 hari; kalibrasi 30 hari / H-30).
+ */
+export function statusPerawatan(
+  nextDue: string,
+  today: string,
+  ambangHari = 7
+): PerawatanStatus {
+  const sisa = hariMenuju(nextDue, today);
+  if (sisa < 0) return "terlambat";
+  if (sisa <= ambangHari) return "segera";
+  return "aman";
 }

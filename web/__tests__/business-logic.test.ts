@@ -23,6 +23,10 @@ import {
   validateItem,
   todayString,
   daysInMonth,
+  hitungJatuhTempo,
+  formatInterval,
+  hariMenuju,
+  statusPerawatan,
 } from "../lib/business-logic";
 
 let passed = 0;
@@ -338,6 +342,38 @@ assertEqual(fHarian.actual, 2, "harian aktual 2");
 const fTahunan = monthFulfillment("tahunan", doneSep, 0, 2026, 8, false, fakeToday);
 assertEqual(fTahunan.status, "terpenuhi", "tahunan kumulatif terpenuhi");
 assertEqual(monthFulfillment("bulanan", doneSep, 0, 2026, 9, true, fakeToday).status, "mendatang", "bulan depan mendatang");
+
+// ═══════════════════════════════════════════════════════
+//  Perawatan — jadwal maintenance & kalibrasi
+// ═══════════════════════════════════════════════════════
+
+console.log("\n── Perawatan (jadwal) ──");
+
+assertEqual(hitungJatuhTempo("2026-01-31", 1, "bulan"), "2026-02-28", "31 Jan + 1 bulan → 28 Feb");
+assertEqual(hitungJatuhTempo("2024-01-31", 1, "bulan"), "2024-02-29", "31 Jan 2024 + 1 bulan → 29 Feb");
+assertEqual(hitungJatuhTempo("2026-01-31", 1, "tahun"), "2027-01-31", "31 Jan + 1 tahun → 31 Jan");
+assertEqual(hitungJatuhTempo("2024-02-29", 1, "tahun"), "2025-02-28", "29 Feb 2024 + 1 tahun → 28 Feb");
+assertEqual(hitungJatuhTempo("2026-11-20", 3, "bulan"), "2027-02-20", "20 Nov + 3 bulan → 20 Feb");
+assertEqual(hitungJatuhTempo("2026-12-18", 7, "hari"), "2026-12-25", "18 Des + 7 hari → 25 Des");
+assertEqual(hitungJatuhTempo("2026-12-18", 2, "minggu"), "2027-01-01", "18 Des + 2 minggu → 1 Jan");
+assertEqual(hitungJatuhTempo("2026-12-18", 1, "bulan"), "2027-01-18", "18 Des + 1 bulan → 18 Jan");
+
+assertThrows(() => hitungJatuhTempo("2026-12-18", 0, "hari"), "Interval 0 ditolak");
+assertThrows(() => hitungJatuhTempo("bukan-tanggal", 1, "bulan"), "Tanggal tidak valid ditolak");
+
+assertEqual(formatInterval(3, "bulan"), "3 bulan", "formatInterval 3 bulan");
+assertEqual(formatInterval(1, "tahun"), "1 tahun", "formatInterval 1 tahun");
+
+assertEqual(hariMenuju("2026-12-25", "2026-12-18"), 7, "hariMenuju 7 hari");
+assertEqual(hariMenuju("2026-12-11", "2026-12-18"), -7, "hariMenuju -7 hari");
+assertEqual(hariMenuju("2026-12-18", "2026-12-18"), 0, "hariMenuju 0 hari");
+
+assertEqual(statusPerawatan("2026-12-17", "2026-12-18", 7), "terlambat", "lewat 1 hari → terlambat");
+assertEqual(statusPerawatan("2026-12-18", "2026-12-18", 7), "segera", "hari H → segera");
+assertEqual(statusPerawatan("2026-12-25", "2026-12-18", 7), "segera", "7 hari lagi → segera");
+assertEqual(statusPerawatan("2026-12-26", "2026-12-18", 7), "aman", "8 hari lagi → aman");
+assertEqual(statusPerawatan("2027-01-17", "2026-12-18", 30), "segera", "H-30 kalibrasi → segera");
+assertEqual(statusPerawatan("2027-01-18", "2026-12-18", 30), "aman", "lebih dari 30 hari → aman");
 
 // ═══════════════════════════════════════════════════════
 //  RESULTS

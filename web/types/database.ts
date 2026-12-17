@@ -291,3 +291,57 @@ export interface AsetPemegang {
   created_at: string;
   updated_at: string;
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+//  Perawatan (Maintenance & Kalibrasi)
+// ═══════════════════════════════════════════════════════════════════════
+export type IntervalUnit = "hari" | "minggu" | "bulan" | "tahun";
+export type MaintenanceJenis = "rutin" | "perbaikan";
+export type KalibrasiHasil = "lulus" | "tidak_lulus";
+
+/** Jadwal perawatan per barang; tidak adanya baris = tidak berjadwal. */
+export interface MaintenanceJadwal {
+  item_id: number;
+  interval_n: number;
+  interval_unit: IntervalUnit;
+  next_due: string; // YYYY-MM-DD
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MaintenanceLog {
+  id: number;
+  item_id: number;
+  tanggal: string; // YYYY-MM-DD
+  jenis: MaintenanceJenis;
+  uraian: string | null;
+  petugas: string | null;
+  kondisi_sebelum: ItemCondition | null;
+  kondisi_sesudah: ItemCondition | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+/** Barang yang ditandai untuk kalibrasi (adanya baris = ditandai). */
+export interface KalibrasiJadwal {
+  item_id: number;
+  interval_n: number;
+  interval_unit: IntervalUnit;
+  terakhir_kalibrasi: string | null; // YYYY-MM-DD
+  next_due: string; // YYYY-MM-DD
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KalibrasiLog {
+  id: number;
+  item_id: number;
+  tanggal: string; // YYYY-MM-DD
+  lembaga: string | null;
+  no_sertifikat: string | null;
+  hasil: KalibrasiHasil;
+  keterangan: string | null;
+  petugas: string | null;
+  created_by: string | null;
+  created_at: string;
+}
