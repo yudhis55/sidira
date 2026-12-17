@@ -2,12 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import type {
   Usulan,
   UsulanItem,
   UsulanPayload,
-  UsulanStatus,
 } from "@/lib/usulan-types";
 
 
@@ -29,38 +27,6 @@ export async function getUsulanList(): Promise<Usulan[]> {
         icon
       )
     `)
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return data as Usulan[];
-}
-
-export async function getUsulanById(id: number): Promise<Usulan> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("usulan")
-    .select(`
-      *,
-      rooms (
-        name,
-        icon
-      )
-    `)
-    .eq("id", id)
-    .single();
-
-  if (error) throw error;
-  return data as Usulan;
-}
-
-export async function getUsulanByRoom(roomId: string): Promise<Usulan[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("usulan")
-    .select("*")
-    .eq("room_id", roomId)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -92,124 +58,125 @@ export async function getUsulanByRoomWithRoomInfo(
   return data as Usulan[];
 }
 
-export async function createUsulan(formData: FormData) {
-  const supabase = await createClient();
+// ══════════════════════════════════════════════════════════════════════
+//  Penyimpanan item usulan dari seksi ruangan (tanpa redirect).
+//  Dipakai `room-usulan-section.tsx` — baris diratakan dari payload JSONB,
+//  sehingga identitas baris = `${usulanId}-${itemIndex}`.
+// ══════════════════════════════════════════════════════════════════════
 
-  const room_id = formData.get("room_id") as string;
-  const itemsJson = formData.get("items") as string;
-
-  if (!room_id || !itemsJson) {
-    return { error: "Ruangan dan daftar barang wajib diisi" };
-  }
-
-  const items: UsulanItem[] = JSON.parse(itemsJson);
-
-  if (!Array.isArray(items) || items.length === 0) {
-    return { error: "Minimal satu barang harus ditambahkan" };
-  }
-
-  const payload: UsulanPayload = { items };
-
-  const { error } = await supabase.from("usulan").insert({
-    room_id,
-    payload,
-  });
-
-  if (error) {
-    console.error("Error creating usulan:", error);
-    return { error: error.message };
-  }
-
-  revalidatePath("/usulan");
-  redirect("/usulan");
+function toUsulanItem(input: Partial<UsulanItem>): UsulanItem {
+  const qty = Number(input.qty) || 1;
+  const harga = Number(input.harga) || 0;
+  return {
+    nama: (input.nama ?? "").trim(),
+    kategori: input.kategori ?? "lainnya",
+    prioritas: input.prioritas ?? "rencana",
+    qty,
+    satuan: input.satuan ?? "Unit",
+    harga,
+    total: Number(input.total) || harga * qty,
+    status: input.status ?? "diajukan",
+    alasan: input.alasan ?? "",
+    keterangan: input.keterangan ?? "",
+  };
 }
 
-export async function updateUsulan(id: number, formData: FormData) {
-  const supabase = await createClient();
+type UsulanRowData = { room_id: string | null; payload?: UsulanPayload };
 
-  const room_id = formData.get("room_id") as string;
-  const itemsJson = formData.get("items") as string;
-
-  if (!room_id || !itemsJson) {
-    return { error: "Ruangan dan daftar barang wajib diisi" };
-  }
-
-  const items: UsulanItem[] = JSON.parse(itemsJson);
-
-  if (!Array.isArray(items) || items.length === 0) {
-    return { error: "Minimal satu barang harus ditambahkan" };
-  }
-
-  const payload: UsulanPayload = { items };
-
-  const { error } = await supabase
-    .from("usulan")
-    .update({
-      room_id,
-      payload,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-
-  if (error) {
-    console.error("Error updating usulan:", error);
-    return { error: error.message };
-  }
-
-  revalidatePath("/usulan");
-  revalidatePath(`/usulan/${id}`);
-  redirect(`/usulan/${id}`);
-}
-
-export async function deleteUsulan(id: number) {
-  const supabase = await createClient();
-
-  const { error } = await supabase.from("usulan").delete().eq("id", id);
-
-  if (error) {
-    console.error("Error deleting usulan:", error);
-    return { error: error.message };
-  }
-
-  revalidatePath("/usulan");
-  redirect("/usulan");
-}
-
-export async function updateItemStatus(
-  usulanId: number,
-  itemIndex: number,
-  status: UsulanStatus
+/** Tambah satu item usulan baru untuk ruangan (dibuat sebagai usulan baru). */
+export async function addUsulanItem(
+  roomId: string,
+  item: Partial<UsulanItem>
 ) {
   const supabase = await createClient();
+  const payload: UsulanPayload = { items: [toUsulanItem(item)] };
 
-  // Get current usulan
-  const usulan = await getUsulanById(usulanId);
-  if (!usulan) return { error: "Usulan tidak ditemukan" };
-
-  // Update specific item status
-  const newItems = [...usulan.payload.items];
-  if (newItems[itemIndex]) {
-    newItems[itemIndex].status = status;
-  }
-
-  const payload: UsulanPayload = { items: newItems };
-
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("usulan")
-    .update({
-      payload,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", usulanId);
+    .insert({ room_id: roomId, payload })
+    .select("id")
+    .single();
 
   if (error) {
-    console.error("Error updating item status:", error);
+    console.error("Error menambah item usulan:", error);
     return { error: error.message };
   }
 
-  revalidatePath("/usulan");
-  revalidatePath(`/usulan/${usulanId}`);
-  return { success: true };
+  revalidatePath(`/inventaris/${roomId}`);
+  return { success: true as const, id: (data as { id: number }).id };
+}
+
+/** Ubah sebagian kolom satu item usulan. */
+export async function updateUsulanItem(
+  usulanId: number,
+  itemIndex: number,
+  patch: Partial<UsulanItem>
+) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("usulan")
+    .select("room_id, payload")
+    .eq("id", usulanId)
+    .single();
+
+  if (error) return { error: error.message };
+
+  const row = data as UsulanRowData;
+  const items = [...(row.payload?.items ?? [])];
+  if (!items[itemIndex]) return { error: "Item usulan tidak ditemukan" };
+
+  items[itemIndex] = toUsulanItem({ ...items[itemIndex], ...patch });
+
+  const { error: updateError } = await supabase
+    .from("usulan")
+    .update({ payload: { items }, updated_at: new Date().toISOString() })
+    .eq("id", usulanId);
+
+  if (updateError) {
+    console.error("Error mengubah item usulan:", updateError);
+    return { error: updateError.message };
+  }
+
+  if (row.room_id) revalidatePath(`/inventaris/${row.room_id}`);
+  return { success: true as const };
+}
+
+/**
+ * Hapus satu item usulan. Bila item terakhir yang tersisa, baris `usulan`
+ * ikut dihapus agar tidak menyisakan payload kosong.
+ */
+export async function deleteUsulanItem(usulanId: number, itemIndex: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("usulan")
+    .select("room_id, payload")
+    .eq("id", usulanId)
+    .single();
+
+  if (error) return { error: error.message };
+
+  const row = data as UsulanRowData;
+  const items = [...(row.payload?.items ?? [])];
+  if (!items[itemIndex]) return { error: "Item usulan tidak ditemukan" };
+
+  const next = items.filter((_, i) => i !== itemIndex);
+
+  if (next.length === 0) {
+    const { error: deleteError } = await supabase
+      .from("usulan")
+      .delete()
+      .eq("id", usulanId);
+    if (deleteError) return { error: deleteError.message };
+  } else {
+    const { error: updateError } = await supabase
+      .from("usulan")
+      .update({ payload: { items: next }, updated_at: new Date().toISOString() })
+      .eq("id", usulanId);
+    if (updateError) return { error: updateError.message };
+  }
+
+  if (row.room_id) revalidatePath(`/inventaris/${row.room_id}`);
+  return { success: true as const };
 }
 
 // ══════════════════════════════════════════════════════════════════════

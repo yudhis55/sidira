@@ -48,7 +48,7 @@ export function mockGlobalSearch(q: string): SearchResult[] {
         group: "Usulan",
         label: it.nama,
         sub: it.status,
-        href: `/usulan/${u.id}`,
+        href: `/inventaris/${u.room_id}`,
       });
       if (++usulanCount >= 8) break outer;
     }

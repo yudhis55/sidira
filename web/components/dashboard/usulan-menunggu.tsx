@@ -4,6 +4,7 @@ import { WidgetCard, WidgetEmpty, WidgetLink } from "./widget-card";
 
 export interface UsulanMenungguRow {
   usulanId: number;
+  roomId: string;
   roomName: string;
   nama: string;
   prioritas: UsulanPrioritas;
@@ -31,7 +32,7 @@ export function UsulanMenunggu({
     <WidgetCard
       title="Usulan Menunggu"
       action={
-        hasMore ? <WidgetLink href="/usulan" label="Lihat semua" /> : undefined
+        hasMore ? <WidgetLink href="/inventaris" label="Lihat ruangan" /> : undefined
       }
     >
       {rows.length === 0 ? (
@@ -44,7 +45,7 @@ export function UsulanMenunggu({
               className="border-b border-border last:border-b-0"
             >
               <a
-                href={`/usulan/${row.usulanId}`}
+                href={`/inventaris/${row.roomId}`}
                 aria-label={`Usulan ${row.nama} dari ${row.roomName}, prioritas ${row.prioritas}`}
                 className="block py-2.5 text-inherit no-underline"
               >

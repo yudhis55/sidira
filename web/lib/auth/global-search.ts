@@ -81,7 +81,7 @@ export async function globalSearch(q: string): Promise<SearchResult[]> {
           group: "Usulan",
           label: it.nama,
           sub: it.status,
-          href: `/usulan/${u.id}`,
+          href: `/inventaris/${u.room_id}`,
         });
         if (results.filter((r) => r.group === "Usulan").length >= 8) break;
       }

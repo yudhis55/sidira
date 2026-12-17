@@ -1,11 +1,17 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Dialog } from "@/components/gas/dialog";
-import { useLocalStorageState } from "@/lib/use-local-storage";
-import { usulanStorageKey } from "@/lib/storage-keys";
+import {
+  addUsulanItem,
+  deleteUsulanItem,
+  updateUsulanItem,
+} from "@/lib/auth/usulan";
 import type {
   Usulan,
+  UsulanItem,
   UsulanPrioritas,
   UsulanStatus,
 } from "@/lib/usulan-types";
@@ -308,17 +314,30 @@ function SummaryCard({
 /**
  * Usulan Sarana Prasarana & Alkes per ruangan — port GAS renderUsulanRow /
  * addUsulan / deleteUsulan (~21962–22140). Seluruh sel dapat diedit dan
- * disimpan ke localStorage (`sidira_usulan_<roomId>`) selama fase mock.
+ * disimpan langsung ke Supabase (tabel `usulan`, payload JSONB per item).
  */
 export function RoomUsulanSection({
   roomId,
   roomName,
   usulanList,
 }: RoomUsulanSectionProps) {
+  const router = useRouter();
   const seeded = useMemo(() => seedRows(usulanList), [usulanList]);
-  const [rows, setRows] = useLocalStorageState<UsulanRow[]>(
-    usulanStorageKey(roomId),
-    seeded
+  const [rows, setRows] = useState<UsulanRow[]>(seeded);
+
+  // Sinkron ulang daftar baris saat data server berubah (setelah
+  // router.refresh). Pola "adjust state during render" — bukan effect.
+  const [lastSeeded, setLastSeeded] = useState(seeded);
+  if (lastSeeded !== seeded) {
+    setLastSeeded(seeded);
+    setRows(seeded);
+  }
+
+  // Antrean patch per baris → dikirim ke server setelah jeda singkat, supaya
+  // mengetik nama/alasan tidak memicu satu request per huruf.
+  const pendingPatchRef = useRef<Map<string, Partial<UsulanRow>>>(new Map());
+  const pendingTimerRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
   );
 
   const [collapsed, setCollapsed] = useState(false);
@@ -343,17 +362,82 @@ export function RoomUsulanSection({
     return rows.filter((r) => r.status === activeFilter);
   }, [rows, activeFilter]);
 
+  /** Pecah id baris `${usulanId}-${itemIndex}` menjadi bagiannya. */
+  function parseRowId(
+    id: string
+  ): { usulanId: number; itemIndex: number } | null {
+    const match = /^(\d+)-(\d+)$/.exec(id);
+    if (!match) return null;
+    return { usulanId: Number(match[1]), itemIndex: Number(match[2]) };
+  }
+
+  /** Kirim patch baris yang tertunda ke server. */
+  async function flushRow(id: string) {
+    const patch = pendingPatchRef.current.get(id);
+    pendingPatchRef.current.delete(id);
+    const timer = pendingTimerRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      pendingTimerRef.current.delete(id);
+    }
+    if (!patch) return;
+
+    const target = parseRowId(id);
+    if (!target) return;
+
+    const itemPatch: Partial<UsulanItem> = {};
+    if (patch.nama !== undefined) itemPatch.nama = patch.nama;
+    if (patch.kategori !== undefined) itemPatch.kategori = patch.kategori;
+    if (patch.qty !== undefined) itemPatch.qty = patch.qty;
+    if (patch.satuan !== undefined) itemPatch.satuan = patch.satuan;
+    if (patch.prioritas !== undefined) itemPatch.prioritas = patch.prioritas;
+    if (patch.status !== undefined) itemPatch.status = patch.status;
+    if (patch.alasan !== undefined) itemPatch.alasan = patch.alasan;
+    if (patch.keterangan !== undefined) itemPatch.keterangan = patch.keterangan;
+
+    const result = await updateUsulanItem(
+      target.usulanId,
+      target.itemIndex,
+      itemPatch
+    );
+    if (result.error) {
+      toast.error(result.error);
+      router.refresh();
+    }
+  }
+
   function updateRow(id: string, patch: Partial<UsulanRow>) {
     setRows((prev) =>
       prev.map((r) => (r.id === id ? { ...r, ...patch } : r))
     );
+
+    if (!parseRowId(id)) return;
+    const merged = { ...(pendingPatchRef.current.get(id) ?? {}), ...patch };
+    pendingPatchRef.current.set(id, merged);
+
+    const existing = pendingTimerRef.current.get(id);
+    if (existing) clearTimeout(existing);
+    pendingTimerRef.current.set(
+      id,
+      setTimeout(() => {
+        void flushRow(id);
+      }, 600)
+    );
   }
 
-  /** GAS addUsulan (~22064) — baris kosong siap ketik di akhir tabel. */
-  function addRow() {
-    const now = new Date();
-    const row: UsulanRow = {
-      id: `new-${now.getTime()}-${Math.round(performance.now())}`,
+  // Bersihkan timer saat komponen dilepas.
+  useEffect(() => {
+    const timers = pendingTimerRef.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  /** GAS addUsulan (~22064) — buat baris kosong baru di server. */
+  async function addRow() {
+    setActiveFilter("all");
+    const result = await addUsulanItem(roomId, {
       nama: "",
       kategori: "alkes",
       qty: 1,
@@ -362,16 +446,26 @@ export function RoomUsulanSection({
       status: "diajukan",
       alasan: "",
       keterangan: "",
-      tgl: `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`,
-    };
-    setActiveFilter("all");
-    setRows((prev) => [...prev, row]);
+    });
+    if (result.error) {
+      toast.error(result.error);
+      return;
+    }
+    router.refresh();
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!pendingDelete) return;
-    setRows((prev) => prev.filter((r) => r.id !== pendingDelete.id));
+    const row = pendingDelete;
+    const target = parseRowId(row.id);
     setPendingDelete(null);
+    setRows((prev) => prev.filter((r) => r.id !== row.id));
+
+    if (!target) return;
+    const result = await deleteUsulanItem(target.usulanId, target.itemIndex);
+    if (result.error) toast.error(result.error);
+    // Indeks item bergeser setelah penghapusan — ambil ulang dari server.
+    router.refresh();
   }
 
   return (
@@ -773,23 +867,11 @@ export function RoomUsulanSection({
                           <button
                             type="button"
                             title="Hapus usulan ini"
+                            aria-label="Hapus usulan ini"
                             onClick={() => setPendingDelete(row)}
-                            style={{
-                              width: 24,
-                              height: 24,
-                              borderRadius: 6,
-                              border: "1px solid transparent",
-                              background: "transparent",
-                              color: "var(--text-3)",
-                              fontSize: 12,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              lineHeight: 1,
-                            }}
+                            className="inline-flex size-7 items-center justify-center rounded-md border border-transparent text-[13px] font-bold leading-none text-danger transition-colors hover:border-danger/40 hover:bg-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/35"
                           >
+                            ✕
                           </button>
                         </td>
                       </tr>

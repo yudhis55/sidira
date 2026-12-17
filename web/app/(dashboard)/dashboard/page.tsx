@@ -189,6 +189,7 @@ export default async function DashboardPage() {
       .filter((it) => it.status === "diajukan")
       .map((it) => ({
         usulanId: u.id,
+        roomId: u.room_id,
         roomName: u.rooms?.name ?? roomNameById.get(u.room_id) ?? "—",
         nama: it.nama,
         prioritas: it.prioritas,
@@ -288,7 +289,6 @@ export default async function DashboardPage() {
       sub: usulanAktif > 0 ? "menunggu diproses" : "antrean kosong",
       share: usulanAktif > 0 ? 100 : 0,
       tone: "info",
-      href: "/usulan",
     },
   ];
 
