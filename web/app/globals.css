@@ -306,11 +306,9 @@
     visibility: visible;
   }
   body.printing-laporan #laporanDoc {
-    position: fixed;
-    top: 0;
-    left: 0;
+    position: static;
     width: 100%;
-    padding: 14px 18px;
+    padding: 0;
     box-sizing: border-box;
     background: #fff;
     font-size: 10px;
@@ -346,12 +344,10 @@
   }
   body.printing-sbbk #sbbkPrintDoc,
   body.printing-pakta #paktaPrintDoc {
-    position: fixed;
-    top: 0;
-    left: 0;
+    position: static;
     width: 100%;
     max-width: none;
-    padding: 12px 16px;
+    padding: 0;
     box-sizing: border-box;
     background: #fff;
     font-family: "Times New Roman", Times, serif;
@@ -409,14 +405,12 @@
     visibility: visible;
   }
   body.printing-rekap #rekap-print-area {
-    position: fixed;
-    top: 0;
-    left: 0;
+    position: static;
     width: 100%;
     max-width: none;
     max-height: none !important;
     overflow: visible !important;
-    padding: 12px 16px;
+    padding: 0;
     box-sizing: border-box;
     background: #fff;
   }
@@ -428,6 +422,47 @@
    sentuhan HP juga (bukan hanya hover mouse), tapi garis scrollbar
    mengganggu.
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ══════════════════════════════════════════════════════════════════════
+   Normalisasi cetak untuk semua dokumen modal (body.printing-*).
+   Dialog modal memasang `overflow:hidden` inline pada <body> (scroll lock),
+   memakai backdrop-filter, dan overflow-hidden pada panel. Ketiganya
+   memotong dokumen saat dicetak (hasilnya: 1 halaman kosong). Aturan ini
+   menghapus semua penghalang itu agar dokumen mengalir penuh.
+   ══════════════════════════════════════════════════════════════════════ */
+@media print {
+  body[class*="printing-"] {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  /* Sisakan hanya dialog yang memuat dokumen; sisa aplikasi dibuang. */
+  body[class*="printing-"] > *:not([role="dialog"]) {
+    display: none !important;
+  }
+
+  body[class*="printing-"] [role="dialog"] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+  }
+
+  body[class*="printing-"] [role="dialog"] * {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
 .scroll-hide {
   scrollbar-width: none; /* Firefox */
 }

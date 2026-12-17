@@ -254,7 +254,7 @@ export function RekapModal({
     <Dialog open={open} onClose={onClose} size="xl" zIndex={3000}>
       {/* Head — GAS .rekap-modal-head teal; print CTA uses .btn-rekap blue */}
       <div
-        className="flex shrink-0 items-center gap-3.5 px-6 py-[18px]"
+        className="flex shrink-0 items-center gap-3.5 px-6 py-[18px] print:hidden"
         style={{
           background: "linear-gradient(135deg, #0a3d32, #0e7c6b)",
         }}
@@ -280,7 +280,7 @@ export function RekapModal({
       </div>
 
       {/* Options — GAS .rekap-options */}
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[#e2e8ef] bg-[#f8fafc] px-6 py-[18px]">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[#e2e8ef] bg-[#f8fafc] px-6 py-[18px] print:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <label className="whitespace-nowrap text-xs font-bold text-[#374151]">
             Ruangan:

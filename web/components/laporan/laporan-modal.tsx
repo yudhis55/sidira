@@ -225,7 +225,7 @@ export function LaporanModal({
     >
       {/* Head - GAS .laporan-modal-head */}
       <div
-        className="flex shrink-0 items-center gap-3.5 px-6 py-[18px]"
+        className="flex shrink-0 items-center gap-3.5 px-6 py-[18px] print:hidden"
         style={{
           background: "linear-gradient(135deg, #3b0764, #7c3aed)",
         }}
@@ -253,7 +253,7 @@ export function LaporanModal({
       </div>
 
       {/* Options bar - GAS .laporan-options (inline labels, violet selects) */}
-      <div className="flex shrink-0 flex-wrap items-end gap-3.5 border-b border-[#e2e8ef] bg-[#faf5ff] px-6 py-4">
+      <div className="flex shrink-0 flex-wrap items-end gap-3.5 border-b border-[#e2e8ef] bg-[#faf5ff] px-6 py-4 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <label
             htmlFor="lp-sel-bulan"
