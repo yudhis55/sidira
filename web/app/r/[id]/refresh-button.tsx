@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowsClockwise } from "@phosphor-icons/react";
 
 /**
  * Tombol muat-ulang data halaman publik. Server component di atasnya
@@ -22,9 +23,15 @@ export function RefreshButton() {
         // refresh() async tanpa promise: lepas disable setelah jeda singkat.
         window.setTimeout(() => setBusy(false), 1500);
       }}
-      className="rounded-md border border-teal-700 bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+      className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-[12px] font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35 disabled:opacity-60"
     >
-      {busy ? "Memperbarui…" : "🔄 Perbarui"}
+      <ArrowsClockwise
+        size={14}
+        weight="bold"
+        aria-hidden
+        className={busy ? "animate-spin" : undefined}
+      />
+      {busy ? "Memperbarui…" : "Perbarui"}
     </button>
   );
 }
